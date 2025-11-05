@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windows PowerShell</title>
+<style>
+  body {
+    margin: 0;
+    height: 100vh;
+    background-color: #012456; /* Fond PowerShell */
+    color: #ffffff;
+    font-family: Consolas, monospace;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #terminal {
+    flex: 1;
+    padding: 10px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+
+  .input-line {
+    display: flex;
+    align-items: center;
+  }
+
+  .prompt {
+    color: #00bfff; /* Couleur du prompt PowerShell */
+    margin-right: 5px;
+  }
+
+  input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 1.2em;
+    background-color: #ffffff;
+    margin-left: 1px;
+    animation: blink 1s step-start infinite;
+  }
+
+  @keyframes blink {
+    50% { background-color: transparent; }
+  }
+</style>
+</head>
+<body>
+  <div id="terminal"></div>
+  <div class="input-line">
+    <span class="prompt" id="prompt">PS C:\Users\user></span>
+    <input id="input" autofocus spellcheck="false" autocomplete="off">
+    <span class="cursor"></span>
+  </div>
+
+  <script>
+    const terminal = document.getElementById('terminal');
+    const input = document.getElementById('input');
+    const prompt = document.getElementById('prompt');
+
+    let currentPath = "C:\\Users\\user";
+    const history = [];
+    let histPos = -1;
+
+    function writeLine(text = '') {
+      terminal.innerHTML += text + '\n';
+      terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function updatePrompt() {
+      prompt.textContent = `PS ${currentPath}>`;
+    }
+
+    function runCommand(cmd) {
+      if (!cmd.trim()) return;
+      writeLine(`PS ${currentPath}> ${cmd}`);
+      history.push(cmd);
+      histPos = history.length;
+
+      const [command, ...args] = cmd.trim().split(' ');
+      switch(command.toLowerCase()) {
+        case 'dir':
+          writeLine(`Répertoire de ${currentPath}\n`);
+          writeLine('<DIR>\tDocuments');
+          writeLine('<DIR>\tImages');
+          writeLine('\treadme.txt');
+          break;
+        case 'cd':
+          if (args[0]) {
+            if (args[0] === '..') {
+              const parts = currentPath.split('\\');
+              if (parts.length > 1) parts.pop();
+              currentPath = parts.join('\\');
+            } else {
+              currentPath += '\\' + args[0];
+            }
+            updatePrompt();
+          }
+          break;
+        case 'echo':
+          writeLine(args.join(' '));
+          break;
+        case 'date':
+          writeLine(new Date().toString());
+          break;
+        case 'whoami':
+          writeLine('user');
+          break;
+        case 'cls':
+        case 'clear':
+          terminal.innerHTML = '';
+          break;
+        case 'exit':
+          writeLine('Session PowerShell terminée.');
+          input.disabled = true;
+          break;
+        case 'help':
+          writeLine('Commandes disponibles : dir, cd, echo, date, whoami, clear, exit');
+          break;
+        default:
+          writeLine(`'${command}' n'est pas reconnu comme commande interne ou externe,\ncommande exécutable ou fichier de commandes.`);
+      }
+    }
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        runCommand(input.value);
+        input.value = '';
+      } else if (e.key === 'ArrowUp') {
+        if (history.length === 0) return;
+        histPos = Math.max(0, histPos - 1);
+        input.value = history[histPos];
+      } else if (e.key === 'ArrowDown') {
+        if (history.length === 0) return;
+        histPos = Math.min(history.length, histPos + 1);
+        input.value = history[histPos] || '';
+      }
+    });
+
+    // === Message d'accueil PowerShell officiel ===
+    writeLine("Windows PowerShell\nCopyright (C) Microsoft Corporation. Tous droits réservés.\n");
+    writeLine("Installez la dernière version de PowerShell pour bénéficier des nouvelles fonctionnalités et améliorations !\n  https://aka.ms/PSWindows\n");
+    writeLine("");
+    updatePrompt();
+  </script>
+</body>
+</html>
